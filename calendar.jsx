@@ -114,6 +114,29 @@ export function updateState(event, state = initialState) {
   }
 }
 
+// Del kalenderens plassering med oppgavewidgeten i samme skrivebordsvisning.
+let layoutObserver;
+function observeCalendarLayout(card) {
+  if (layoutObserver) layoutObserver.disconnect();
+
+  const style = document.documentElement.style;
+  if (!card) {
+    style.removeProperty('--mac-calendar-bottom');
+    style.removeProperty('--mac-calendar-left');
+    return;
+  }
+
+  const publishLayout = () => {
+    const bounds = card.getBoundingClientRect();
+    style.setProperty('--mac-calendar-bottom', `${bounds.bottom}px`);
+    style.setProperty('--mac-calendar-left', `${bounds.left}px`);
+  };
+
+  publishLayout();
+  layoutObserver = new ResizeObserver(publishLayout);
+  layoutObserver.observe(card);
+}
+
 export const className = `
   top: ${settings.top}px;
   left: ${settings.left}px;
@@ -140,6 +163,12 @@ export const className = `
     max-height: calc(100vh - ${settings.top + 24}px);
     box-sizing: border-box;
     overflow: auto;
+  }
+  :root:has([data-mac-todo]) & .card {
+    max-height: calc((100vh - ${settings.top + 146}px) / ${settings.size});
+  }
+  :root:has([data-mac-todo]):has([data-mac-retail-sale]) & .card {
+    max-height: calc(min(52vh, 100vh - ${settings.top + 274}px) / ${settings.size});
   }
   .card.ocean {
     --surface: #f0f7fc; --panel: #dfedf7; --ink: #142c40;
@@ -252,7 +281,7 @@ export const render = (state = initialState, dispatch) => {
   };
 
   return (
-    <section className={`card ${theme}`} lang="nb" aria-label={title}>
+    <section ref={observeCalendarLayout} className={`card ${theme}`} lang="nb" aria-label={title}>
       <header>
         <h2>{title}</h2>
         <div className="toolbar">
